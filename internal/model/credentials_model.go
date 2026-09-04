@@ -5,6 +5,7 @@ type Credential struct {
 	UserId             string `firestore:"user_id"`
 	UserEmail          string `firestore:"user_email"`
 	UserName           string `firestore:"user_name"`
+	CollectionName     string `firestore:"collection_name"`
 }
 
 type UserServiceAccount struct {

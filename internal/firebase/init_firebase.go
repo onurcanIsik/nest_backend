@@ -26,7 +26,23 @@ func InitServiceAccount(ctx context.Context, path string, config *firebase.Confi
 		return nil, err
 	}
 
-	return firestoreClient, err
+	return firestoreClient, nil
+}
+
+func InitOtherServiceAccounts(ctx context.Context, p []byte, config *firebase.Config) (*firestore.Client, error) {
+	opt := option.WithCredentialsJSON(p)
+
+	app, err := firebase.NewApp(ctx, config, opt)
+	if err != nil {
+		return nil, err
+	}
+
+	firestoreClient, err := app.Firestore(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return firestoreClient, nil
 }
 
 func ConnectToNestStore(ctx context.Context) (*firestore.Client, error) {
