@@ -1,0 +1,19 @@
+name: nest-worker
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # every 30 minutes (UTC)
+  workflow_dispatch:          # allow manual trigger
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.2'
+      - name: Run worker
+        env:
+          NEST_SA_BASE64: ${{ secrets.NEST_SA_BASE64 }}
+        run: go run ./cmd/nest

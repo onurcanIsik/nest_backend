@@ -2,6 +2,7 @@ package firebaseclient
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"nest_backend/internal/config"
@@ -13,10 +14,19 @@ import (
 	"google.golang.org/api/option"
 )
 
-func InitServiceAccount(ctx context.Context, path string, config *firebase.Config) (*firestore.Client, error) {
-	opt := option.WithCredentialsFile(path)
+func loadNestCredentials() ([]byte, error) {
+	// CI / production: base64 secret
+	if b64 := os.Getenv("NEST_SA_BASE64"); b64 != "" {
+		return base64.StdEncoding.DecodeString(b64)
+	}
+	// lokal: diskteki dosya (mevcut akışın bozulmuyor)
+	return os.ReadFile(config.Load().NestPath)
+}
 
-	app, err := firebase.NewApp(ctx, config, opt)
+func InitServiceAccount(ctx context.Context, saJSON []byte, cfg *firebase.Config) (*firestore.Client, error) {
+	opt := option.WithCredentialsJSON(saJSON)
+
+	app, err := firebase.NewApp(ctx, cfg, opt)
 	if err != nil {
 		return nil, err
 	}
@@ -47,18 +57,17 @@ func InitOtherServiceAccounts(ctx context.Context, p []byte, config *firebase.Co
 
 func ConnectToNestStore(ctx context.Context) (*firestore.Client, error) {
 
-	var nestPath = config.Load().NestPath
-	var nestResult map[string]interface{}
-	readFile, err := os.ReadFile(nestPath)
+	saBytes, err := loadNestCredentials()
 	if err != nil {
-		return nil, fmt.Errorf("dosya okunamadı (nest.json): %w", err)
+		return nil, fmt.Errorf("nest credentials yüklenemedi: %w", err)
 	}
 
-	if err := json.Unmarshal(readFile, &nestResult); err != nil {
+	var nestResult map[string]interface{}
+	if err := json.Unmarshal(saBytes, &nestResult); err != nil {
 		return nil, fmt.Errorf("json çözümlenemedi (nest.json): %w", err)
 	}
 
-	firestoreClient, err := InitServiceAccount(ctx, nestPath, &firebase.Config{
+	firestoreClient, err := InitServiceAccount(ctx, saBytes, &firebase.Config{
 		ProjectID: nestResult["project_id"].(string),
 	})
 	if err != nil {
